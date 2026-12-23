@@ -1,3 +1,5 @@
+import {openModal, closeModal} from './modal.js';
+
 const COMMENTS_PER_BATCH = 5;
 
 const bigPicture = document.querySelector('.big-picture');
@@ -7,50 +9,44 @@ const commentsCount = bigPicture.querySelector('.comments-count');
 const commentsShownCount = bigPicture.querySelector('.comments-shown-count');
 const commentsList = bigPicture.querySelector('.social__comments');
 const pictureCaption = bigPicture.querySelector('.social__caption');
-const commentCount = bigPicture.querySelector('.social__comment-count');
+const commentTemplate = commentsList.querySelector('.social__comment');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
 
 let currentComments = [];
 let shownComments = 0;
 
+const createComment = (comment) => {
+  const item = commentTemplate.cloneNode(true);
+  const avatar = item.querySelector('.social__picture');
+  avatar.src = comment.avatar;
+  avatar.alt = comment.name;
+  item.querySelector('.social__text').textContent = comment.message;
+  return item;
+};
+
 const renderNextComments = () => {
   const nextComments = currentComments.slice(
     shownComments,
     shownComments + COMMENTS_PER_BATCH
   );
-  const fragment = document.createDocumentFragment();
-
-  nextComments.forEach((comment) => {
-    const commentElement = document.createElement('li');
-    commentElement.classList.add('social__comment');
-
-    const avatar = document.createElement('img');
-    avatar.classList.add('social__picture');
-    avatar.src = comment.avatar;
-    avatar.alt = comment.name;
-    avatar.width = 35;
-    avatar.height = 35;
-
-    const commentText = document.createElement('p');
-    commentText.classList.add('social__text');
-    commentText.textContent = comment.message;
-
-    commentElement.append(avatar, commentText);
-    fragment.appendChild(commentElement);
-  });
-
-  commentsList.appendChild(fragment);
+  commentsList.append(...nextComments.map(createComment));
   shownComments += nextComments.length;
   commentsShownCount.textContent = shownComments;
   commentsLoader.classList.toggle('hidden', shownComments >= currentComments.length);
 };
 
+const onCommentsLoaderClick = () => renderNextComments();
+
 const closeBigPicture = () => {
-  bigPicture.classList.add('hidden');
-  document.body.classList.remove('modal-open');
-  document.removeEventListener('keydown', onDocumentKeydown);
+  closeModal(bigPicture, onDocumentKeydown);
+  closeButton.removeEventListener('click', onCloseButtonClick);
+  commentsLoader.removeEventListener('click', onCommentsLoaderClick);
 };
+
+function onCloseButtonClick() {
+  closeBigPicture();
+}
 
 function onDocumentKeydown(evt) {
   if (evt.key === 'Escape') {
@@ -67,16 +63,12 @@ const showBigPicture = (photo) => {
   currentComments = photo.comments;
   shownComments = 0;
   commentsCount.textContent = currentComments.length;
-  commentsList.innerHTML = '';
-  commentCount.classList.remove('hidden');
+  commentsList.replaceChildren();
   renderNextComments();
 
-  bigPicture.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-  document.addEventListener('keydown', onDocumentKeydown);
+  closeButton.addEventListener('click', onCloseButtonClick);
+  commentsLoader.addEventListener('click', onCommentsLoaderClick);
+  openModal(bigPicture, onDocumentKeydown);
 };
-
-commentsLoader.addEventListener('click', renderNextComments);
-closeButton.addEventListener('click', closeBigPicture);
 
 export {showBigPicture};

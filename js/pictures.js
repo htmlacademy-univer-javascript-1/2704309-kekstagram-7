@@ -3,28 +3,34 @@ import {showBigPicture} from './big-picture.js';
 const picturesContainer = document.querySelector('.pictures');
 const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
 
-const renderPictures = (photos) => {
-  picturesContainer.querySelectorAll('.picture').forEach((picture) => picture.remove());
-  const fragment = document.createDocumentFragment();
+const createThumbnail = (photo) => {
+  const thumbnail = pictureTemplate.cloneNode(true);
+  const image = thumbnail.querySelector('.picture__img');
+  image.src = photo.url;
+  image.alt = photo.description;
+  thumbnail.querySelector('.picture__likes').textContent = photo.likes;
+  thumbnail.querySelector('.picture__comments').textContent = photo.comments.length;
 
-  photos.forEach((photo) => {
-    const pictureElement = pictureTemplate.cloneNode(true);
-    const image = pictureElement.querySelector('.picture__img');
+  const onThumbnailClick = (evt) => {
+    evt.preventDefault();
+    showBigPicture(photo);
+  };
 
-    image.src = photo.url;
-    image.alt = photo.description;
-    pictureElement.querySelector('.picture__likes').textContent = photo.likes;
-    pictureElement.querySelector('.picture__comments').textContent = photo.comments.length;
-
-    pictureElement.addEventListener('click', (evt) => {
-      evt.preventDefault();
-      showBigPicture(photo);
-    });
-
-    fragment.appendChild(pictureElement);
-  });
-
-  picturesContainer.appendChild(fragment);
+  thumbnail.addEventListener('click', onThumbnailClick);
+  return thumbnail;
 };
 
-export {renderPictures};
+const renderPictures = (photos) => {
+  picturesContainer.querySelectorAll('.picture').forEach((picture) => picture.remove());
+  picturesContainer.append(...photos.map(createThumbnail));
+};
+
+const showGalleryError = () => {
+  const message = document.createElement('p');
+  message.classList.add('gallery-error');
+  message.setAttribute('role', 'alert');
+  message.textContent = 'Не удалось загрузить фотографии. Обновите страницу.';
+  picturesContainer.before(message);
+};
+
+export {renderPictures, showGalleryError};
