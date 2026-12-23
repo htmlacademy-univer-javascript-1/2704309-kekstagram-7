@@ -23,7 +23,7 @@ let hashtagError = '';
 const pristine = new window.Pristine(form, {
   classTo: 'img-upload__field-wrapper',
   errorTextParent: 'img-upload__field-wrapper',
-}, false);
+});
 
 const getHashtagError = (value) => {
   const tags = value.toLowerCase().split(' ').filter(Boolean);
